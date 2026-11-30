@@ -8,7 +8,7 @@
 **Voice-first udhaar, sales and stock ledger for kirana shops.** Sarvam Saaras + Sarvam 105B + Bulbul on an ESP32-S3.
 Built for **India Runs on Voice 2026** (Scaler × Wispr Flow), Small Business track.
 
-### ▶ Demo Video (2m 40s)
+### ▶ Demo Video (2m 44s)
 
 [![Watch Munshi — Kirana Voice Ledger Demo Video](docs/assets/munshi_box.jpg)](https://github.com/francisreubenr-rvu/kirana-ledger/blob/main/Kirana_Voice_Ledger_Demo.mp4)
 
@@ -16,8 +16,8 @@ Built for **India Runs on Voice 2026** (Scaler × Wispr Flow), Small Business tr
 
 ### ▶ Live Demos
 
-- **Vercel + Sarvam AI Software Demo (`vercel-demo/`):** Nothing-inspired virtual Munshi hardware console with live **Sarvam Saaras v4 STT + Sarvam 105B tool calling + Bulbul v4 TTS** (serverless, zero dependencies — import this repo in Vercel with Root Directory `vercel-demo` and add `SARVAM_API_KEY`; see [vercel-demo/README.md](vercel-demo/README.md)).
-- **GitHub Pages Offline Demo:** https://francisreubenr-rvu.github.io/kirana-ledger/ ([try in browser](https://francisreubenr-rvu.github.io/kirana-ledger/demo.html)) — runs the offline parser, ledger and spoken confirmations entirely in your browser with no API key required.
+- **Live Sarvam AI Software Demo (Vercel):** **https://kirana-ledger-vercel-demo.vercel.app/** — Nothing-inspired virtual Munshi counter unit powered live by **Sarvam Saaras v4 STT + Sarvam 105B tool calling + Bulbul v4 TTS** (see [vercel-demo/README.md](vercel-demo/README.md) to deploy your own).
+- **Offline Browser Demo (GitHub Pages):** https://francisreubenr-rvu.github.io/kirana-ledger/ ([try offline](https://francisreubenr-rvu.github.io/kirana-ledger/demo.html)) — runs the deterministic parser, ledger, and confirmations entirely in-browser with zero keys.
 
 A push-to-talk box for the kirana counter. The owner holds a button and says
 *"Ramesh ka 240 udhaar, 2 Aashirvaad 5kg bik gaye"*. The box updates the credit book (udhaar), stock and sales,
