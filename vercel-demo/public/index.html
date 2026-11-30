@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munshi — Kirana Voice Ledger (Sarvam AI Live Demo)</title>
+<meta name="description" content="Munshi: the talking counter for India's kiranas. Speak udhaar, sales, and stock in Hinglish, Kannada, Tamil, or Hindi powered by Sarvam Saaras v4, Sarvam 105B, and Bulbul v4.">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Noto+Sans+Devanagari:wght@500;700&family=Noto+Sans+Kannada:wght@500;700&family=Noto+Sans+Tamil:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <div>
+        <div class="brand-title">Munshi · Kirana Voice Ledger</div>
+        <div class="brand-sub" id="shopSub">Sri Lakshmi Kirana · Voice-First Counter Bookkeeper</div>
+      </div>
+    </a>
+    <div class="status-pill" id="enginePill">
+      <span class="dot"></span>
+      <span id="engineText">Checking Sarvam AI…</span>
+    </div>
+    <button class="btn-top" id="resetBtn" type="button">Reset Demo</button>
+    <a class="btn-top" href="https://github.com/francisreubenr-rvu/kirana-ledger" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</header>
+
+<div class="shell">
+  <div class="notice" id="keyNotice" style="display:none">
+    <div>
+      <strong>Offline Fallback Active:</strong> Set <code>SARVAM_API_KEY</code> in Vercel Environment Variables to activate live Sarvam Saaras v4 STT, Sarvam 105B tool calling, and Bulbul v4 voice. Every counter command still works immediately via our built-in offline engine.
+    </div>
+  </div>
+
+  <main class="studio">
+    <!-- ==================== LEFT: INTERACTIVE MUNSHI COUNTER BOX ==================== -->
+    <section>
+      <div class="hardware-shell" id="hwBox">
+        <span class="screw s-tl" aria-hidden="true"></span>
+        <span class="screw s-tr" aria-hidden="true"></span>
+        <span class="screw s-bl" aria-hidden="true"></span>
+        <span class="screw s-br" aria-hidden="true"></span>
+
+        <div class="hw-top">
+          <span class="hw-label">MUNSHI / COUNTER UNIT 01</span>
+          <span class="led-readout">
+            <span class="led-glyph" aria-hidden="true"></span>
+            <span id="ledText">READY</span>
+          </span>
+        </div>
+
+        <div class="hw-face">
+          <div class="speaker-grille" aria-hidden="true">
+            <div class="wave-ring"></div>
+          </div>
+          <div class="ptt-wrap">
+            <button id="ptt" type="button" aria-label="Hold to speak">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="2" width="6" height="12" rx="3"/>
+                <path d="M5 10a7 7 0 0 0 14 0"/>
+                <line x1="12" y1="17" x2="12" y2="22"/>
+                <line x1="8" y1="22" x2="16" y2="22"/>
+              </svg>
+              <span id="pttLabel">HOLD</span>
+            </button>
+            <div class="ptt-hint">Hold button or Spacebar</div>
+          </div>
+        </div>
+
+        <div class="telemetry" aria-label="Sarvam pipeline status">
+          <div class="t-step" id="stStt"><b>01 STT</b><span id="stSttVal">Saaras v4</span></div>
+          <div class="t-step" id="stLlm"><b>02 PLAN</b><span id="stLlmVal">Sarvam 105B</span></div>
+          <div class="t-step" id="stAct"><b>03 WRITE</b><span id="stActVal">Typed Tools</span></div>
+          <div class="t-step" id="stTts"><b>04 VOICE</b><span id="stTtsVal">Bulbul v4</span></div>
+        </div>
+      </div>
+
+      <!-- UPI Soundbox Simulator -->
+      <div class="dark-card">
+        <h3>UPI Soundbox Flow <small>Live settlement preview</small></h3>
+        <div class="upi-btns">
+          <button class="btn-subtle" type="button" data-upi-name="Suresh" data-upi-amt="350">+ ₹350 UPI from Suresh</button>
+          <button class="btn-subtle" type="button" data-upi-name="Lakshmi" data-upi-amt="500">+ ₹500 UPI from Lakshmi</button>
+          <button class="btn-subtle" type="button" data-upi-name="Ramesh" data-upi-amt="240">+ ₹240 UPI from Ramesh</button>
+        </div>
+        <div class="upi-prompt" id="upiPrompt" style="display:none">
+          <p id="upiMsg"></p>
+          <div class="actions">
+            <button class="btn-moss" id="upiSettle" type="button">Yes, settle udhaar</button>
+            <button class="btn-subtle" id="upiDismiss" type="button">Dismiss</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Text & Quick Multilingual Commands -->
+      <div class="dark-card">
+        <h3>Speak or Type Command <small>HI · KN · TA · EN</small></h3>
+        <div class="input-row">
+          <input type="text" id="cmdInput" placeholder="Ramesh ka 240 udhaar, 2 Aashirvaad 5kg bik gaye" aria-label="Type counter utterance">
+          <button class="btn-amber" id="sendBtn" type="button">Run ▶</button>
+        </div>
+        <div class="input-row" style="margin-bottom:12px">
+          <select id="replyLang" aria-label="Reply language">
+            <option value="auto">Reply: Auto (match spoken)</option>
+            <option value="hi">Reply: Hindi</option>
+            <option value="kn">Reply: Kannada</option>
+            <option value="ta">Reply: Tamil</option>
+            <option value="en">Reply: English</option>
+          </select>
+          <select id="voiceToggle" aria-label="Voice output" style="max-width:150px">
+            <option value="1">Voice: On</option>
+            <option value="0">Voice: Muted</option>
+          </select>
+        </div>
+        <div class="chips" id="chips"></div>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT: LIVE LEDGER & CLOSING DESK ==================== -->
+    <section>
+      <div class="kpis" aria-label="Today's summary metrics">
+        <div class="kpi"><span class="kl">Today's Sales</span><span class="kv" id="kSales">₹0</span></div>
+        <div class="kpi amber"><span class="kl">Udhaar Given</span><span class="kv" id="kCredit">₹0</span></div>
+        <div class="kpi moss"><span class="kl">Collected Today</span><span class="kv" id="kPaid">₹0</span></div>
+        <div class="kpi amber"><span class="kl">Total Due</span><span class="kv" id="kDue">₹0</span></div>
+      </div>
+
+      <div class="reply-card" id="replyCard" aria-live="polite">
+        <div class="reply-top">
+          <span class="reply-meta" id="replyMeta">Hold the golden button or tap any sample command to start.</span>
+          <button class="btn-replay" id="replayBtn" type="button" disabled>🔊 Replay Voice</button>
+        </div>
+        <div class="reply-heard" id="replyHeard" style="display:none"></div>
+        <p class="reply-text" id="replyText">Namaste! Munshi is ready at your counter.</p>
+        <div class="tool-pills" id="toolPills"></div>
+        <div class="warn-line" id="warnLine"></div>
+        <details class="raw" id="rawBox" style="display:none">
+          <summary>Inspect Sarvam tool calls &amp; ledger JSON</summary>
+          <pre id="rawJson"></pre>
+        </details>
+      </div>
+
+      <div class="ledger-desk">
+        <div class="tabs" role="tablist">
+          <button class="tab active" type="button" data-tab="udhaar" role="tab" aria-selected="true">Udhaar Book</button>
+          <button class="tab" type="button" data-tab="stock" role="tab" aria-selected="false">Stock &amp; Reorder</button>
+          <button class="tab" type="button" data-tab="activity" role="tab" aria-selected="false">Activity Feed</button>
+          <button class="tab" type="button" data-tab="closing" role="tab" aria-selected="false">WhatsApp Closing</button>
+        </div>
+
+        <div class="tab-body">
+          <div class="tab-pane active" id="pane-udhaar">
+            <div class="pane-head">
+              <h2>Customer Credit Balances</h2>
+              <select id="remLang" aria-label="WhatsApp reminder language">
+                <option value="hi">Reminders: Hindi</option>
+                <option value="kn">Reminders: Kannada</option>
+                <option value="ta">Reminders: Tamil</option>
+                <option value="en">Reminders: English</option>
+              </select>
+            </div>
+            <table class="grid">
+              <thead><tr><th>Customer</th><th class="num">Balance</th><th class="num">Reminder</th></tr></thead>
+              <tbody id="tbCust"></tbody>
+            </table>
+          </div>
+
+          <div class="tab-pane" id="pane-stock">
+            <div class="pane-head"><h2>Inventory &amp; Reorder Levels</h2></div>
+            <table class="grid">
+              <thead><tr><th>Item</th><th class="num">Price</th><th class="num">In Stock</th></tr></thead>
+              <tbody id="tbStock"></tbody>
+            </table>
+          </div>
+
+          <div class="tab-pane" id="pane-activity">
+            <div class="pane-head"><h2>Live Counter Activity (IST)</h2></div>
+            <table class="grid">
+              <thead><tr><th>Time</th><th>Event</th><th class="num">Amount</th></tr></thead>
+              <tbody id="tbLog"></tbody>
+            </table>
+          </div>
+
+          <div class="tab-pane" id="pane-closing">
+            <div class="pane-head"><h2>Closing-Time WhatsApp Report</h2></div>
+            <div class="wa-box" id="waSummary">-</div>
+            <div class="wa-actions">
+              <a class="wa-cta" id="waShare" href="#" target="_blank" rel="noopener">Share Summary on WhatsApp ↗</a>
+              <button class="btn-copy" id="copyWa" type="button">Copy Summary</button>
+            </div>
+            <h2 style="font-family:var(--display);font-size:16px;margin:0 0 10px">Polite Udhaar Reminders</h2>
+            <table class="grid"><tbody id="tbRem"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== HARDWARE & SARVAM ARCHITECTURE SHOWCASE ==================== -->
+  <section class="showcase" aria-label="Munshi hardware and Sarvam AI stack">
+    <div class="showcase-card">
+      <img src="/assets/munshi_box.jpg" alt="Munshi counter hardware unit with smoked translucent shell and golden push-to-talk button" loading="lazy">
+      <div class="showcase-body">
+        <span class="sc-tag">HARDWARE UNIT · ₹1,000 BOM</span>
+        <h3>Built for Busy Kirana Counters</h3>
+        <p>ESP32-S3, INMP441 I2S mic, MAX98357A speaker amp, and one amber tactile push-to-talk button in a smoked polycarbonate shell.</p>
+      </div>
+    </div>
+    <div class="showcase-card">
+      <img src="/assets/kirana_counter.jpg" alt="Munshi talking counter unit sitting on an Indian kirana shop counter" loading="lazy">
+      <div class="showcase-body">
+        <span class="sc-tag">SOUNDBOX + KHATA · ONE DEVICE</span>
+        <h3>Listens, Books, and Announces</h3>
+        <p>Replaces one-way UPI soundboxes. Speaks back in Hindi, Kannada, Tamil, or English and keeps integer-paise books automatically.</p>
+      </div>
+    </div>
+    <div class="showcase-card stack-card">
+      <div class="showcase-body">
+        <span class="sc-tag">VOICE PIPELINE · SARVAM AI</span>
+        <h3>End-to-End Indian Voice Stack</h3>
+        <ul class="stack-list">
+          <li><strong>STT:</strong> Sarvam Saaras v4 (<code>codemix</code> + kirana keyterms)</li>
+          <li><strong>Planner:</strong> Sarvam 105B strict JSON tool calling</li>
+          <li><strong>TTS:</strong> Sarvam Bulbul v4-flash (HI / KN / TA / EN)</li>
+          <li><strong>Ledger:</strong> Deterministic integer-paise tools + offline fallback</li>
+        </ul>
+        <div class="stack-foot">Team: Francis Reuben R &amp; Varun Devaraj · RV University, Bengaluru</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="/kirana-core.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

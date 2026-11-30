@@ -4,165 +4,573 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kirana Voice Ledger</title>
+<meta name="description" content="Voice-first udhaar, sales and stock ledger for kirana shops. Works offline without API keys or live with Sarvam AI.">
 <style>
-  :root { --ink:#1b1b1b; --muted:#555; --bg:#faf7f2; --card:#fff; --line:#e3ddd2; --accent:#b4441b; --ok:#1e6b3a; --warn:#8a5a00; }
-  * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.45 system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", sans-serif; color:var(--ink); background:var(--bg); }
-  header { padding:18px 22px; background:#2b2118; color:#fff; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
-  header h1 { margin:0; font-size:20px; }
-  header .modes { font-size:13px; background:#4a3a2c; color:#fff; padding:4px 10px; border-radius:20px; }
-  main { display:grid; grid-template-columns: minmax(320px, 420px) 1fr; gap:18px; padding:18px 22px; }
-  @media (max-width:900px){ main { grid-template-columns:1fr; } }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
-  .card h2 { margin:0 0 10px; font-size:16px; }
-  #talk { width:100%; padding:26px 10px; font-size:20px; font-weight:700; border:0; border-radius:14px; background:var(--accent); color:#fff; cursor:pointer; user-select:none; touch-action:none; }
-  #talk.rec { background:#7d1d0c; }
-  #talk:disabled { background:#999; }
-  .row { display:flex; gap:8px; margin-top:10px; }
-  input[type=text], select { flex:1; padding:9px 10px; border:1px solid #bdb5a6; border-radius:8px; font:inherit; color:var(--ink); background:#fff; }
-  button.sec { padding:9px 14px; border:1px solid #2b2118; background:#2b2118; color:#fff; border-radius:8px; font:inherit; cursor:pointer; }
-  button.ghost { padding:6px 10px; border:1px solid #bdb5a6; background:#fff; color:var(--ink); border-radius:8px; font:inherit; cursor:pointer; }
-  .label { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin-top:10px; }
-  .val { font-size:16px; }
-  .reply { font-size:17px; color:var(--ok); }
-  pre { background:#f3efe7; color:var(--ink); padding:10px; border-radius:8px; overflow:auto; font-size:12.5px; margin:4px 0 0; white-space:pre-wrap; }
-  table { width:100%; border-collapse:collapse; font-size:14px; }
-  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); }
-  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; }
-  td.num { text-align:right; font-variant-numeric:tabular-nums; }
-  tr.low td { color:var(--warn); font-weight:600; }
-  .owes { color:var(--accent); font-weight:600; }
-  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-  @media (max-width:1200px){ .grid2 { grid-template-columns:1fr; } }
-  .warn { color:var(--warn); font-size:13px; }
-  a { color:#0b4f8a; }
-  .hint { font-size:13px; color:var(--muted); }
+@font-face { font-family: "Press Start 2P"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/assets/fonts/press-start-2p-latin.woff2") format("woff2"); }
+@font-face { font-family: "Silkscreen"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("/assets/fonts/silkscreen-latin.woff2") format("woff2"); }
+
+:root {
+  --teal: #1b3640;
+  --deep: #0f222a;
+  --void: #081318;
+  --slate: #2f4e5a;
+  --peach: #e7a442;
+  --coral: #d98e2b;
+  --cream: #f7f0e1;
+  --cream-2: #eee2ca;
+  --moss: #2d6a3e;
+  --ink: #0f222a;
+  --body-ink: #1e353f;
+  --muted: #35505c;
+  --rust: #9a3412;
+  --ok: #1f5c24;
+  --warn: #7a4600;
+  --bad: #8f1a1a;
+  --edge: #0b181d;
+  --px: 4px;
+  --pixel-font: "Press Start 2P", "Silkscreen", ui-monospace, monospace;
+  --label-font: "Silkscreen", "Press Start 2P", ui-monospace, monospace;
+  --font: system-ui, -apple-system, "Segoe UI", "Noto Sans", "Noto Sans Devanagari", "Noto Sans Kannada", "Noto Sans Tamil", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --frame: 0 calc(-1 * var(--px)) 0 0 var(--edge), 0 var(--px) 0 0 var(--edge),
+           calc(-1 * var(--px)) 0 0 0 var(--edge), var(--px) 0 0 0 var(--edge);
+  --drop: 8px 8px 0 0 rgba(5, 13, 17, .6), 4px 12px 0 0 rgba(5, 13, 17, .35), 12px 4px 0 0 rgba(5, 13, 17, .35);
+}
+
+* { box-sizing: border-box; border-radius: 0 !important; }
+body { margin: 0; font: 16px/1.6 var(--font); color: #fff8eb; background: var(--teal); overflow-x: hidden; }
+a { color: var(--teal); font-weight: 700; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 4px dashed var(--peach); outline-offset: 4px; }
+
+/* subtle pixel stars */
+body::before {
+  content: ""; position: fixed; top: 0; left: 0; width: 2px; height: 2px; pointer-events: none; z-index: 0;
+  box-shadow: 60px 80px #f6ead2, 220px 150px #f7ba74, 410px 60px #f6ead2, 650px 140px #f7ba74, 920px 90px #f6ead2,
+    1180px 180px #ee8269, 1360px 70px #f6ead2, 140px 420px #f6ead2, 520px 490px #f7ba74, 880px 430px #f6ead2,
+    1240px 520px #f6ead2, 280px 760px #f7ba74, 760px 820px #f6ead2, 1120px 740px #f6ead2;
+  opacity: .55;
+}
+header, main { position: relative; z-index: 1; }
+
+/* top header */
+header.top {
+  background: var(--void); border-bottom: 4px solid var(--slate); padding: 14px 22px;
+}
+.top-inner {
+  max-width: 1320px; margin: 0 auto; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+}
+.brand-box { display: flex; align-items: center; gap: 14px; margin-right: auto; }
+.mascot { width: 52px; height: auto; image-rendering: pixelated; flex: none; filter: drop-shadow(3px 3px 0 #040b0e); }
+header h1 {
+  margin: 0; font-family: var(--pixel-font); font-weight: 400; font-size: clamp(14px, 2vw, 19px);
+  color: var(--peach); text-shadow: 3px 3px 0 #040b0e; line-height: 1.45;
+}
+.shop-sub { font-size: 13px; color: #d4e0e4; font-family: var(--label-font); margin-top: 2px; }
+.modes {
+  font-family: var(--label-font); font-size: 12.5px; background: var(--deep); color: #fff8eb;
+  padding: 6px 12px; box-shadow: var(--frame); border-left: 5px solid var(--peach);
+}
+.modes.live { border-left-color: var(--moss); }
+
+/* main grid */
+.shell { max-width: 1320px; margin: 0 auto; padding: 24px 22px 48px; }
+.banner {
+  background: var(--deep); color: #fff8eb; padding: 14px 18px; margin-bottom: 22px;
+  border-left: 6px solid var(--peach); box-shadow: var(--frame), 6px 6px 0 0 rgba(4, 11, 14, .45);
+  font-size: 14.5px; line-height: 1.55;
+}
+.banner strong { color: var(--peach); font-family: var(--label-font); font-weight: 400; margin-right: 6px; }
+.banner.err { border-left-color: var(--coral); background: #2c1315; }
+
+main.layout { display: grid; grid-template-columns: minmax(330px, 460px) minmax(0, 1fr); gap: 26px; align-items: start; }
+@media (max-width: 960px) { main.layout { grid-template-columns: minmax(0, 1fr); } }
+main.layout > section { min-width: 0; }
+
+/* KPI strip */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 24px; }
+@media (max-width: 700px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+.kpi {
+  background: var(--deep); color: #fff8eb; padding: 14px; box-shadow: var(--frame), 6px 6px 0 0 rgba(4, 11, 14, .45);
+  border-top: 4px solid var(--peach);
+}
+.kpi.ok { border-top-color: var(--moss); }
+.kpi.due { border-top-color: var(--coral); }
+.kpi .kl { display: block; font-family: var(--label-font); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: #c7d6dc; margin-bottom: 6px; }
+.kpi .kv { display: block; font-family: var(--pixel-font); font-size: 15px; color: #fffaf0; line-height: 1.35; }
+.kpi.due .kv { color: var(--peach); }
+
+/* panels */
+.card {
+  background: var(--cream); color: var(--ink); padding: 20px; margin-bottom: 24px;
+  border-top: 6px solid var(--peach); box-shadow: var(--frame), var(--drop);
+}
+.card.primary { border-top-color: var(--coral); }
+.card-head {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding-bottom: 10px; margin-bottom: 14px; border-bottom: 3px solid var(--edge);
+}
+.card h2 {
+  margin: 0 0 14px; padding-bottom: 10px; font-family: var(--label-font); font-weight: 400; font-size: 19px;
+  color: var(--ink); line-height: 1.25; border-bottom: 3px solid var(--edge);
+}
+.card-head h2 { margin: 0; padding: 0; border: 0; margin-right: auto; }
+
+/* primary push-to-talk button */
+#talk {
+  width: 100%; padding: 22px 14px 18px; font-family: var(--label-font); font-size: 19px; border: 0;
+  background: var(--coral); color: var(--ink); cursor: pointer; user-select: none; touch-action: none;
+  box-shadow: var(--frame), 0 8px 0 0 #040b0e, 4px 4px 0 0 #040b0e, -4px 4px 0 0 #040b0e;
+  transition: transform .06s steps(1), box-shadow .06s steps(1), background .08s;
+  margin-bottom: 8px;
+}
+#talk:hover:not(:disabled) { background: #f0b557; }
+#talk.rec {
+  background: #c83e2b; color: #fffaf0; transform: translateY(4px);
+  box-shadow: var(--frame), 0 4px 0 0 #040b0e, 4px 0 0 0 #040b0e, -4px 0 0 0 #040b0e;
+}
+#talk:disabled { background: #d8cbb3; color: var(--muted); cursor: not-allowed; box-shadow: var(--frame); transform: none; }
+
+.row { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; align-items: stretch; }
+input[type=text], select {
+  flex: 1 1 160px; min-width: 0; width: 100%; max-width: 100%; padding: 10px 12px; border: 0; font: 15.5px/1.4 var(--font); color: var(--ink); background: #fffdf8;
+  box-shadow: inset 3px 3px 0 0 rgba(15, 34, 42, .22), 0 0 0 3px var(--edge);
+}
+button.sec, button.ghost, a.btn-wa {
+  padding: 10px 15px 9px; border: 0; font-family: var(--label-font); font-size: 14px; cursor: pointer; text-decoration: none;
+  box-shadow: var(--frame), 0 6px 0 0 #040b0e, 4px 2px 0 0 #040b0e, -4px 2px 0 0 #040b0e;
+  transition: transform .06s steps(1), box-shadow .06s steps(1), background .08s; margin-bottom: 4px;
+}
+button.sec { background: var(--peach); color: var(--ink); }
+button.sec:hover { background: #ffd094; }
+button.ghost { background: #fffdf8; color: var(--ink); }
+button.ghost:hover { background: var(--peach); }
+a.btn-wa { display: block; width: 100%; text-align: center; background: var(--coral); color: var(--ink); font-size: 15px; }
+a.btn-wa:hover { background: #f0b557; }
+button.sec:active, button.ghost:active, a.btn-wa:active {
+  transform: translateY(3px); box-shadow: var(--frame), 0 3px 0 0 #040b0e, 4px 0 0 0 #040b0e, -4px 0 0 0 #040b0e;
+}
+
+.label {
+  font-family: var(--label-font); font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em;
+  color: var(--ink); margin: 16px 0 6px;
+}
+.hint { font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+.val { font-size: 16.5px; font-weight: 700; color: var(--ink); }
+
+/* chips */
+.chips { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 8px; max-height: 170px; overflow-y: auto; padding: 3px; }
+.chip {
+  border: 0; background: #fffdf8; color: var(--ink); padding: 7px 10px; font: 13.5px/1.3 var(--font); font-weight: 600;
+  cursor: pointer; text-align: left; box-shadow: var(--frame), 3px 3px 0 2px rgba(15, 34, 42, .35);
+}
+.chip:hover { background: var(--peach); }
+.chip .tag { font-family: var(--label-font); font-size: 10.5px; background: var(--teal); color: #fff8eb; padding: 2px 5px; margin-right: 6px; font-weight: 400; }
+
+/* reply callout */
+.reply-box {
+  background: #edf7e4; border-left: 6px solid var(--ok); padding: 13px 15px; margin: 8px 0 10px;
+  box-shadow: inset 0 0 0 2px rgba(31, 92, 36, .35);
+}
+.reply { font-size: 19px; font-weight: 700; color: var(--ok); line-height: 1.45; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.acts span {
+  background: #dfeccf; color: var(--ok); padding: 4px 8px; font: 700 12.5px/1.4 var(--mono);
+  box-shadow: 0 0 0 2px var(--ok); overflow-wrap: anywhere;
+}
+.acts span.err { background: #f7dcd3; color: var(--bad); box-shadow: 0 0 0 2px var(--bad); }
+pre {
+  background: var(--void); color: #fff8eb; padding: 12px; overflow: auto; font: 13px/1.5 var(--mono);
+  margin: 6px 0 0; white-space: pre-wrap; max-height: 220px;
+}
+pre.wa {
+  background: #fffdf8; color: var(--ink); font: 14.5px/1.55 var(--font);
+  box-shadow: inset 0 0 0 2px rgba(47, 78, 90, .55); max-height: none;
+}
+.warn {
+  margin-top: 10px; padding: 8px 10px; background: #fdeec8; color: var(--warn); font-size: 13.5px; font-weight: 600;
+  box-shadow: 0 0 0 2px var(--warn);
+}
+.warn:empty { display: none; }
+
+/* tables */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; }
+@media (max-width: 1180px) { .grid2 { grid-template-columns: minmax(0, 1fr); } }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; color: var(--body-ink); }
+th, td { text-align: left; padding: 8px 9px; border-bottom: 2px dashed rgba(47, 78, 90, .38); }
+tbody tr:nth-child(even) { background: rgba(241, 227, 198, .48); }
+th {
+  background: var(--cream-2); color: var(--ink); font-family: var(--label-font); font-weight: 400; font-size: 11.5px;
+  text-transform: uppercase; letter-spacing: .04em; border-bottom: 2px solid var(--edge);
+}
+td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 700; color: var(--ink); }
+tr.low td { color: var(--warn); font-weight: 700; background: #fdeec8; }
+.owes { color: var(--rust) !important; font-weight: 800; }
+.adv { color: var(--ok) !important; font-weight: 800; }
 </style>
 </head>
 <body>
-<header>
-  <h1>🛒 Kirana Voice Ledger</h1>
-  <span class="modes" id="modes">…</span>
-  <span style="flex:1"></span>
-  <button class="ghost" id="reset">Reset demo data</button>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand-box">
+      <picture>
+        <source srcset="/assets/device.webp" type="image/webp">
+        <img class="mascot" src="/assets/device.png" alt="" onerror="this.style.display='none'">
+      </picture>
+      <div>
+        <h1>Kirana Voice Ledger</h1>
+        <div class="shop-sub" id="shopname">Sri Lakshmi Kirana · Voice-first Udhaar &amp; Stock</div>
+      </div>
+    </div>
+    <span class="modes" id="modes">Checking server…</span>
+    <button class="ghost" id="reset" type="button">Reset demo</button>
+  </div>
 </header>
-<main>
-  <section>
-    <div class="card">
-      <h2>Speak</h2>
-      <button id="talk">Hold to talk 🎤</button>
-      <div class="hint" id="mockhint" style="display:none;margin-top:8px">
-        Mock mode: no API key, so speech isn't transcribed. The utterance picked below is used as the "transcript" for your recording.
+
+<div class="shell">
+  <div class="banner" id="keybanner" style="display:none">
+    <strong>Offline Mode (API key not set):</strong>
+    No <code>SARVAM_API_KEY</code> is configured, so the app is running locally with mock STT, the offline multilingual rule parser, and safe audio feedback. Hold the talk button (or tap a sample / type below) to test everything immediately.
+  </div>
+  <div class="banner err" id="errbanner" style="display:none" role="alert"></div>
+
+  <main class="layout">
+    <section>
+      <div class="card primary">
+        <h2>1. Speak or type at the counter</h2>
+        <button id="talk" type="button">Hold to talk 🎤</button>
+        <div class="hint" id="talkhint">Hold button (or Spacebar) and speak. Release to send.</div>
+
+        <div id="mockrow" style="display:none">
+          <div class="label">Mock recording utterance (used when API key is not set)</div>
+          <div class="row" style="margin-top:4px"><select id="mocksel" aria-label="Mock utterance"></select></div>
+        </div>
+
+        <div class="label">Or type a command (/text)</div>
+        <div class="row" style="margin-top:4px">
+          <input type="text" id="txt" placeholder="Ramesh ka 240 udhaar, 2 Aashirvaad 5kg bik gaye" aria-label="Counter utterance">
+          <button class="sec" id="send" type="button">Send ▶</button>
+        </div>
+        <div class="row">
+          <select id="replylang" aria-label="Reply language">
+            <option value="">Reply language: Auto</option>
+            <option value="hi">Reply: Hindi</option>
+            <option value="kn">Reply: Kannada</option>
+            <option value="ta">Reply: Tamil</option>
+            <option value="en">Reply: English</option>
+          </select>
+        </div>
+
+        <div class="label">Quick sample commands (tap to run)</div>
+        <div class="chips" id="chips"><span class="hint">Loading samples…</span></div>
       </div>
-      <div class="row" id="mockrow" style="display:none"><select id="mocksel"></select></div>
-      <div class="label">Or type (tests the same agent via /text)</div>
-      <div class="row">
-        <input type="text" id="txt" placeholder="Ramesh ka 240 udhaar, 2 Aashirvaad 5kg bik gaye">
-        <button class="sec" id="send">Send</button>
+
+      <div class="card" id="result" style="display:none" aria-live="polite">
+        <div class="card-head">
+          <h2>2. Box response</h2>
+          <span class="hint" id="ms"></span>
+        </div>
+        <div class="label" style="margin-top:0">Transcript</div>
+        <div class="val" id="tr"></div>
+        <div class="label">Spoken confirmation (<span id="lang"></span>)</div>
+        <div class="reply-box"><div class="reply" id="reply"></div></div>
+        <audio id="player" controls style="width:100%;margin-top:4px"></audio>
+        <div class="label">Executed ledger tools</div>
+        <div class="acts" id="acts"></div>
+        <details style="margin-top:10px"><summary class="hint" style="cursor:pointer;font-weight:700">Raw tool JSON</summary><pre id="rawjson"></pre></details>
+        <div class="warn" id="warns"></div>
       </div>
-    </div>
-    <div class="card" id="result" style="display:none">
-      <h2>Last command <span class="hint" id="ms"></span></h2>
-      <div class="label">Transcript</div><div class="val" id="tr"></div>
-      <div class="label">Reply (<span id="lang"></span>)</div><div class="reply" id="reply"></div>
-      <audio id="player" controls style="width:100%;margin-top:8px"></audio>
-      <div class="label">Parsed actions</div><pre id="acts"></pre>
-      <div class="warn" id="warns"></div>
-    </div>
-    <div class="card">
-      <h2>Today's summary</h2>
-      <pre id="summary">…</pre>
-      <div class="row"><a id="sumwa" target="_blank" rel="noopener">Share summary on WhatsApp ↗</a></div>
-    </div>
-  </section>
-  <section>
-    <div class="grid2">
-      <div class="card"><h2>Udhaar (who owes what)</h2>
-        <table><thead><tr><th>Customer</th><th class="num">Balance ₹</th><th>Remind</th></tr></thead><tbody id="cust"></tbody></table>
+
+      <div class="card">
+        <h2>Closing-time WhatsApp summary</h2>
+        <pre class="wa" id="summary">…</pre>
+        <div class="row"><a class="btn-wa" id="sumwa" target="_blank" rel="noopener">Share summary on WhatsApp ↗</a></div>
       </div>
-      <div class="card"><h2>Stock</h2>
-        <table><thead><tr><th>Item</th><th class="num">Price ₹</th><th class="num">Stock</th></tr></thead><tbody id="items"></tbody></table>
+    </section>
+
+    <section>
+      <div class="kpis" aria-label="Today's totals">
+        <div class="kpi"><span class="kl">Today's Sales</span><span class="kv" id="ksales">₹0</span></div>
+        <div class="kpi"><span class="kl">Udhaar Given</span><span class="kv" id="kcred">₹0</span></div>
+        <div class="kpi ok"><span class="kl">Collected</span><span class="kv" id="kpay">₹0</span></div>
+        <div class="kpi due"><span class="kl">Total Due</span><span class="kv" id="kout">₹0</span></div>
       </div>
-    </div>
-    <div class="grid2">
-      <div class="card"><h2>Recent sales</h2>
-        <table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">₹</th><th>On credit</th></tr></thead><tbody id="sales"></tbody></table>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Udhaar (who owes)</h2>
+            <select id="remlang" aria-label="Reminder language" style="flex:0 1 155px;padding:6px 8px;font-size:13.5px">
+              <option value="hi">Remind: Hindi</option>
+              <option value="kn">Remind: Kannada</option>
+              <option value="ta">Remind: Tamil</option>
+              <option value="en">Remind: English</option>
+            </select>
+          </div>
+          <table><thead><tr><th>Customer</th><th class="num">Balance ₹</th><th>Remind</th></tr></thead><tbody id="cust"></tbody></table>
+        </div>
+        <div class="card">
+          <h2>Stock</h2>
+          <table><thead><tr><th>Item</th><th class="num">Price ₹</th><th class="num">Stock</th></tr></thead><tbody id="items"></tbody></table>
+        </div>
       </div>
-      <div class="card"><h2>Recent credit entries</h2>
-        <table><thead><tr><th>Customer</th><th>Type</th><th class="num">₹</th><th>Note</th></tr></thead><tbody id="txns"></tbody></table>
+
+      <div class="grid2">
+        <div class="card">
+          <h2>Recent sales</h2>
+          <table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">₹</th><th>Credit</th></tr></thead><tbody id="sales"></tbody></table>
+        </div>
+        <div class="card">
+          <h2>Recent credit entries</h2>
+          <table><thead><tr><th>Customer</th><th>Type</th><th class="num">₹</th><th>Note</th></tr></thead><tbody id="txns"></tbody></table>
+        </div>
       </div>
-    </div>
-  </section>
-</main>
+    </section>
+  </main>
+</div>
+
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const money = n => n == null ? "—" : Number(n).toLocaleString("en-IN", {maximumFractionDigits: 2});
+const BCP47 = { hi: "hi-IN", kn: "kn-IN", ta: "ta-IN", en: "en-IN" };
 let mock = false;
+let ttsMode = "mock";
+
+function showErr(msg) {
+  const el = $("errbanner");
+  if (!msg) { el.style.display = "none"; el.textContent = ""; return; }
+  el.style.display = ""; el.textContent = msg;
+}
+
+async function fetchJson(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) {
+    let detail = "";
+    try { const j = await r.json(); detail = j.detail ? `: ${j.detail}` : ""; } catch (_) {}
+    throw new Error(`${url} failed (HTTP ${r.status}${detail})`);
+  }
+  return r.json();
+}
 
 async function health() {
-  const h = await (await fetch("/health")).json();
-  const m = h.modes;
-  mock = m.stt === "mock";
-  $("modes").textContent = `STT: ${m.stt} · LLM: ${m.llm} · TTS: ${m.tts}`;
-  if (mock) {
-    $("mockhint").style.display = ""; $("mockrow").style.display = "";
-    const samples = await (await fetch("/samples")).json();
-    $("mocksel").innerHTML = samples.map(s => `<option value="${esc(s.text)}">[${s.lang}] ${esc(s.text)}</option>`).join("");
+  try {
+    const h = await fetchJson("/health");
+    const m = h.modes || {};
+    mock = m.stt === "mock";
+    ttsMode = m.tts || "mock";
+    if (h.shop) $("shopname").textContent = `${h.shop} · Voice-first Udhaar & Stock`;
+    $("modes").textContent = `STT: ${m.stt} · LLM: ${m.llm} · TTS: ${m.tts}`;
+    $("modes").classList.toggle("live", !mock);
+    if (mock) {
+      $("keybanner").style.display = "";
+      $("mockrow").style.display = "";
+    }
+    const samples = await fetchJson("/samples");
+    if (mock) {
+      $("mocksel").innerHTML = samples.map(s => `<option value="${esc(s.text)}">[${esc(s.lang).toUpperCase()}] ${esc(s.text)}</option>`).join("");
+    }
+    const byLang = { hi: [], kn: [], ta: [], en: [] };
+    samples.forEach(s => (byLang[s.lang] || byLang.hi).push(s));
+    const quick = [];
+    for (let idx = 0; quick.length < 12; idx++) {
+      let added = false;
+      for (const l of ["hi", "kn", "ta", "en"]) {
+        if (byLang[l][idx]) { quick.push(byLang[l][idx]); added = true; }
+      }
+      if (!added) break;
+    }
+    $("chips").innerHTML = quick.map((s, i) =>
+      `<button type="button" class="chip" data-i="${i}"><span class="tag">${esc(s.lang).toUpperCase()}</span>${esc(s.text)}</button>`
+    ).join("");
+    $("chips").querySelectorAll(".chip").forEach(btn => btn.addEventListener("click", () => {
+      $("txt").value = quick[+btn.dataset.i].text;
+      sendText();
+    }));
+    showErr("");
+  } catch (e) {
+    showErr("Could not reach server: " + e.message);
   }
 }
 
 async function refresh() {
-  const [L, S, R] = await Promise.all(["/ledger", "/summary", "/reminders"].map(u => fetch(u).then(r => r.json())));
-  const rem = Object.fromEntries(R.map(r => [r.customer, r.whatsapp_url]));
-  $("cust").innerHTML = L.customers.map(c => `<tr><td>${esc(c.name)}</td><td class="num ${c.balance > 0 ? "owes" : ""}">${money(c.balance)}</td>
-    <td>${rem[c.name] ? `<a href="${esc(rem[c.name])}" target="_blank" rel="noopener">WhatsApp ↗</a>` : ""}</td></tr>`).join("");
-  $("items").innerHTML = L.items.map(i => `<tr class="${i.low ? "low" : ""}"><td>${esc(i.name)}${i.low ? " ⚠" : ""}</td><td class="num">${money(i.price)}</td><td class="num">${i.stock}</td></tr>`).join("");
-  $("sales").innerHTML = L.sales.map(s => `<tr><td>${esc(s.item)}</td><td class="num">${s.qty}</td><td class="num">${money(s.amount)}</td><td>${esc(s.customer || "")}</td></tr>`).join("") || `<tr><td colspan=4 class="hint">No sales yet</td></tr>`;
-  $("txns").innerHTML = L.credit_txns.map(t => `<tr><td>${esc(t.customer)}</td><td>${t.kind === "credit" ? "udhaar" : "paid"}</td><td class="num">${money(t.amount)}</td><td>${esc(t.note || "")}</td></tr>`).join("") || `<tr><td colspan=4 class="hint">No entries yet</td></tr>`;
-  $("summary").textContent = S.whatsapp_text;
-  $("sumwa").href = "https://wa.me/?text=" + encodeURIComponent(S.whatsapp_text);
+  try {
+    const rl = encodeURIComponent($("remlang").value || "hi");
+    const [L, S, R] = await Promise.all([
+      fetchJson("/ledger"),
+      fetchJson("/summary"),
+      fetchJson("/reminders?lang=" + rl),
+    ]);
+    const rem = Object.fromEntries(R.map(r => [r.customer, r.whatsapp_url]));
+    $("ksales").textContent = "₹" + money(S.sales_total || 0);
+    $("kcred").textContent = "₹" + money(S.credit_given || 0);
+    $("kpay").textContent = "₹" + money(S.payments_received || 0);
+    $("kout").textContent = "₹" + money(S.outstanding_total || 0);
+
+    $("cust").innerHTML = L.customers.map(c => {
+      const cls = c.balance > 0 ? "owes" : c.balance < 0 ? "adv" : "";
+      const balText = c.balance < 0 ? `${money(-c.balance)} adv` : money(c.balance);
+      return `<tr><td>${esc(c.name)}</td><td class="num ${cls}">${balText}</td>
+        <td>${rem[c.name] ? `<a href="${esc(rem[c.name])}" target="_blank" rel="noopener">WhatsApp ↗</a>` : ""}</td></tr>`;
+    }).join("");
+    $("items").innerHTML = L.items.map(i => `<tr class="${i.low ? "low" : ""}"><td>${esc(i.name)}${i.low ? " ⚠" : ""}</td><td class="num">${money(i.price)}</td><td class="num">${i.stock}</td></tr>`).join("");
+    $("sales").innerHTML = L.sales.map(s => `<tr><td>${esc(s.item)}</td><td class="num">${s.qty}</td><td class="num">${money(s.amount)}</td><td>${esc(s.customer || "")}</td></tr>`).join("") || `<tr><td colspan=4 class="hint">No sales yet</td></tr>`;
+    $("txns").innerHTML = L.credit_txns.map(t => `<tr><td>${esc(t.customer)}</td><td>${t.kind === "credit" ? "udhaar" : "paid"}</td><td class="num">${money(t.amount)}</td><td>${esc(t.note || "")}</td></tr>`).join("") || `<tr><td colspan=4 class="hint">No entries yet</td></tr>`;
+    $("summary").textContent = S.whatsapp_text;
+    $("sumwa").href = "https://wa.me/?text=" + encodeURIComponent(S.whatsapp_text);
+  } catch (e) {
+    showErr("Ledger refresh failed: " + e.message);
+  }
+}
+
+function speakBrowserFallback(text, lang) {
+  if (!("speechSynthesis" in window) || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = BCP47[lang] || "hi-IN";
+    window.speechSynthesis.speak(u);
+  } catch (_) {}
 }
 
 function show(j) {
+  showErr("");
   $("result").style.display = "";
   $("tr").textContent = j.transcript || "(nothing heard)";
-  $("reply").textContent = j.reply; $("lang").textContent = j.lang;
-  $("ms").textContent = `${j.ms} ms · planner: ${j.provider || "—"}`;
-  $("acts").textContent = j.actions.length ? j.actions.map(a => `${a.tool}(${JSON.stringify(a.args)})\n  → ${JSON.stringify(a.result)}`).join("\n") : "(no ledger action)";
+  $("reply").textContent = j.reply || "";
+  $("lang").textContent = (j.lang || "hi").toUpperCase();
+  $("ms").textContent = `${j.ms ?? 0} ms · planner: ${j.provider || "—"}`;
+  $("acts").innerHTML = (j.actions && j.actions.length)
+    ? j.actions.map(a => `<span class="${a.result && a.result.ok ? "" : "err"}">${esc(a.tool)}(${esc(Object.entries(a.args || {}).map(([k, v]) => `${k}=${v}`).join(", "))})</span>`).join("")
+    : `<span class="err">no ledger action</span>`;
+  $("rawjson").textContent = JSON.stringify(j.actions || [], null, 2);
   $("warns").textContent = (j.warnings || []).join(" · ");
-  if (j.audio_b64) { $("player").src = "data:audio/wav;base64," + j.audio_b64; $("player").play().catch(() => {}); }
+  if (j.audio_b64) {
+    $("player").src = "data:audio/wav;base64," + j.audio_b64;
+    if (ttsMode === "sarvam") {
+      $("player").play().catch(() => {});
+    } else {
+      speakBrowserFallback(j.reply, j.lang);
+    }
+  }
   refresh();
 }
 
 async function sendText() {
-  const text = $("txt").value.trim(); if (!text) return;
-  const j = await (await fetch("/text", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text})})).json();
-  show(j); $("txt").value = "";
+  const text = $("txt").value.trim();
+  if (!text) return;
+  $("send").disabled = true;
+  try {
+    const body = { text };
+    const lang = $("replylang").value;
+    if (lang) body.lang = lang;
+    const j = await fetchJson("/text", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    show(j);
+    $("txt").value = "";
+  } catch (e) {
+    showErr(e.message);
+  } finally {
+    $("send").disabled = false;
+  }
 }
+
 $("send").onclick = sendText;
 $("txt").addEventListener("keydown", e => { if (e.key === "Enter") sendText(); });
-$("reset").onclick = async () => { await fetch("/reset", {method: "POST"}); $("result").style.display = "none"; refresh(); };
-
-// ---- push-to-talk: record, convert to 16 kHz mono WAV (same format the ESP32 sends), POST /voice/json
-let rec, chunks = [], stream;
-async function startRec() {
-  try { stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true}}); }
-  catch (e) {
-    if (mock) { return sendAudio(new Blob([]), true); }  // mock mode still works without a mic
-    alert("Microphone not available: " + e.message); return;
+$("remlang").addEventListener("change", refresh);
+$("reset").onclick = async () => {
+  try {
+    await fetchJson("/reset", { method: "POST" });
+    $("result").style.display = "none";
+    showErr("");
+    refresh();
+  } catch (e) {
+    showErr(e.message);
   }
-  chunks = []; rec = new MediaRecorder(stream);
-  rec.ondataavailable = e => chunks.push(e.data);
-  rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); sendAudio(new Blob(chunks, {type: rec.mimeType})); };
-  rec.start(); $("talk").classList.add("rec"); $("talk").textContent = "Listening… release to send";
+};
+
+// ---- push-to-talk with quick-tap race guard ----
+let rec = null, chunks = [], stream = null;
+let isHolding = false;
+let pressSeq = 0;
+
+function resetTalkUi() {
+  $("talk").classList.remove("rec");
+  $("talk").textContent = "Hold to talk 🎤";
 }
-function stopRec() { if (rec && rec.state === "recording") rec.stop(); $("talk").classList.remove("rec"); $("talk").textContent = "Hold to talk 🎤"; }
+
+function stopTracks(s) {
+  if (s) s.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+}
+
+async function startRec() {
+  if (isHolding || $("talk").disabled) return;
+  isHolding = true;
+  const myPress = ++pressSeq;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    isHolding = false;
+    if (mock) return sendAudio(new Blob([]), true);
+    showErr("Microphone API is unavailable in this browser context. Use the text box below.");
+    return;
+  }
+
+  let acquired;
+  try {
+    acquired = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    isHolding = false;
+    resetTalkUi();
+    if (mock) return sendAudio(new Blob([]), true);
+    showErr("Microphone not available: " + e.message);
+    return;
+  }
+
+  // Guard against quick tap: if user released before getUserMedia resolved, never leave mic open or stuck recording.
+  if (!isHolding || myPress !== pressSeq) {
+    stopTracks(acquired);
+    resetTalkUi();
+    if (mock) sendAudio(new Blob([]), true);
+    return;
+  }
+
+  stream = acquired;
+  chunks = [];
+  rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    const activeStream = stream;
+    stream = null;
+    stopTracks(activeStream);
+    const mime = rec ? rec.mimeType : "audio/webm";
+    rec = null;
+    sendAudio(new Blob(chunks, { type: mime }), chunks.length === 0);
+  };
+  rec.start();
+  $("talk").classList.add("rec");
+  $("talk").textContent = "Listening… release to send";
+}
+
+function stopRec() {
+  if (!isHolding && (!rec || rec.state !== "recording")) return;
+  isHolding = false;
+  resetTalkUi();
+  if (rec && rec.state === "recording") {
+    try { rec.stop(); } catch (_) { stopTracks(stream); stream = null; rec = null; }
+  }
+}
 
 async function toWav16k(blob) {
   const buf = await blob.arrayBuffer();
-  const ctx = new AudioContext(); const audio = await ctx.decodeAudioData(buf); ctx.close();
-  const off = new OfflineAudioContext(1, Math.ceil(audio.duration * 16000), 16000);
+  const ctx = new AudioContext();
+  let audio;
+  try { audio = await ctx.decodeAudioData(buf); } finally { ctx.close(); }
+  const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(audio.duration * 16000)), 16000);
   const src = off.createBufferSource(); src.buffer = audio; src.connect(off.destination); src.start();
   const pcm = (await off.startRendering()).getChannelData(0);
   const out = new DataView(new ArrayBuffer(44 + pcm.length * 2));
@@ -171,24 +579,35 @@ async function toWav16k(blob) {
   out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true); out.setUint32(24, 16000, true);
   out.setUint32(28, 32000, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, pcm.length * 2, true);
   pcm.forEach((v, i) => out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 0x7fff, true));
-  return new Blob([out], {type: "audio/wav"});
+  return new Blob([out], { type: "audio/wav" });
 }
 
 async function sendAudio(blob, noMic = false) {
   $("talk").disabled = true; $("talk").textContent = "Thinking…";
   try {
     let body = blob;
-    if (!noMic) { try { body = await toWav16k(blob); } catch (e) { console.warn("WAV convert failed, sending original", e); } }
+    if (!noMic && blob && blob.size > 0) {
+      try { body = await toWav16k(blob); } catch (e) { console.warn("WAV convert failed, sending original", e); }
+    }
     const fd = new FormData();
-    fd.append("file", body.size ? body : new Blob([new Uint8Array(44)], {type: "audio/wav"}), body.type.includes("wav") ? "speech.wav" : "speech.webm");
-    if (mock) fd.append("mock_transcript", $("mocksel").value);
-    const r = await fetch("/voice/json", {method: "POST", body: fd});
-    show(await r.json());
-  } finally { $("talk").disabled = false; $("talk").textContent = "Hold to talk 🎤"; }
+    const payload = (body && body.size) ? body : new Blob([new Uint8Array(44)], { type: "audio/wav" });
+    fd.append("file", payload, (payload.type || "").includes("wav") ? "speech.wav" : "speech.webm");
+    if (mock && $("mocksel").value) fd.append("mock_transcript", $("mocksel").value);
+    const j = await fetchJson("/voice/json", { method: "POST", body: fd });
+    show(j);
+  } catch (e) {
+    showErr("Voice request failed: " + e.message);
+  } finally {
+    $("talk").disabled = false;
+    resetTalkUi();
+  }
 }
+
 const t = $("talk");
 t.addEventListener("pointerdown", e => { e.preventDefault(); startRec(); });
-t.addEventListener("pointerup", stopRec); t.addEventListener("pointerleave", stopRec);
+t.addEventListener("pointerup", stopRec);
+t.addEventListener("pointercancel", stopRec);
+t.addEventListener("pointerleave", stopRec);
 document.addEventListener("keydown", e => { if (e.code === "Space" && e.target === document.body && !e.repeat) { e.preventDefault(); startRec(); } });
 document.addEventListener("keyup", e => { if (e.code === "Space" && e.target === document.body) stopRec(); });
 

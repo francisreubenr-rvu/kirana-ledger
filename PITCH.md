@@ -1,91 +1,76 @@
-# Kirana Voice Ledger: pitch
+# Kirana Voice Ledger — Pitch
 
-**One line:** a ₹1,000 push-to-talk box that lets a kirana owner keep the udhaar book, stock and sales by speaking
-Hinglish, Kannada, Tamil or Hindi, and answers in the same language.
+**One line:** A ₹1,000 push-to-talk counter box that lets a kirana shop owner track udhaar (credit), sales, and stock by speaking Hinglish, Kannada, Tamil, or Hindi — and answers back aloud in the same language.
 
-## Problem
+- **Track:** India Runs on Voice 2026 (Scaler × Wispr Flow) — Small Business Track
+- **Team:** Francis Reuben R & Varun Devaraj (B.Tech CSE, RV University, Bengaluru)
+- **GitHub:** https://github.com/francisreubenr-rvu/kirana-ledger
+- **Live Demo:** https://francisreubenr-rvu.github.io/kirana-ledger/
 
-- Neighbourhood shops run on **credit (udhaar)**. It lives in a paper khata or the owner's memory. Entries get
-  missed during a rush, totals are added by hand, and asking a regular to pay up is awkward. Money leaks quietly.
-- Stock is tracked by eye. Reorders happen when a customer asks for something that has already run out.
-- Existing apps (digital khata, billing/POS) assume the owner will stop, unlock a phone, find the customer, and type
-  amounts. At a busy counter, with one hand on the scale and the other on the change, that step gets skipped.
-  The app is only as good as the entries that never got made.
+---
 
-## User
+## 1. Problem & Solution
 
-**Primary:** the owner/operator of a small kirana or general store. Speaks one or two Indian languages and mixes
-English words naturally ("udhaar", "5kg", "Maggi", "total"). Comfortable with WhatsApp, not with forms. Often
-not comfortable typing in English.
-**Secondary:** the family member or helper who covers the counter, and the customer, who gets a polite, accurate
-reminder instead of an awkward conversation.
+### Problem
+- **Udhaar leaks quietly:** India's neighbourhood kiranas run on daily informal credit recorded in paper khatas or the owner's memory. During peak hours, entries are missed, totals are added by hand, and reminding regulars to pay feels awkward.
+- **Stock tracked by eye:** Fast-moving staples (atta, milk, oil, biscuits) are reordered only after a customer asks for an item that has already run out.
+- **Existing apps assume free hands:** Digital khata and POS apps require stopping mid-sale, unlocking a phone, searching a customer, and typing amounts in English. With one hand on the weighing scale and the other handling cash, that step gets skipped.
 
-## Why voice
+### Solution
+- **One physical button on the counter (~₹1,000 ESP32-S3 box):** Hold, speak one code-mixed sentence (*"Ramesh ka 240 udhaar, 2 Aashirvaad 5kg bik gaye"*), release. Zero phone unlock, zero typing, literacy-neutral.
+- **Multi-action voice → typed tools pipeline:** Sarvam Saaras v4 (codemix + shop-specific customer/product keyterms) transcribes the utterance; Sarvam 105B emits typed tool calls (`add_credit`, `record_payment`, `record_sale`, `update_stock`, `query_balance`, `daily_summary`) onto a SQLite ledger stored in integer paise.
+- **Deterministic read-back:** Fixed language templates confirm exactly what was written (*"Ramesh के खाते में 240 रुपये उधार लिखा। कुल बाकी 240 रुपये।"*) via Sarvam Bulbul v4-flash — building trust without looking at a screen.
+- **Closes the cash loop:** At closing time, *"Aaj ka hisaab"* produces a spoken summary plus a WhatsApp-ready daily report and polite, one-tap `wa.me` udhaar reminders in Hindi, Kannada, Tamil, or English.
 
-- **Zero-step capture.** Pressing a button while talking is the only interaction cheap enough to happen *during* the sale.
-  The box's job is to make sure the entry actually gets made.
-- **Language is the interface.** The owner already says "Ramesh ka 240 udhaar" out loud. We record that sentence
-  instead of translating it into taps. Code-mixed speech is the default, not an edge case. That is why we use
-  Saaras v4 in codemix mode, with the shop's own customer and product names passed as keyterms.
-- **Ears-free confirmation.** The box reads back what it wrote, with the running balance, in the owner's language.
-  Trust comes from hearing "कुल बाकी 240 रुपये" without having to look at a screen.
-- **Literacy-neutral.** It works the same for an owner who can't, or won't, type.
+---
 
-## Differentiators
+## 2. Who It Is For & Market Size
 
-1. **Dedicated counter hardware, not another app.** One physical button, always on, no unlock and no app switching.
-   About ₹1,000 BOM, with an ESP32-S3, an I2S mic and an I2S amp.
-2. **Multi-action, code-mixed sentences.** One utterance can carry a credit, a sale and a stock change
-   ("Fatima ko 3 Parle-G udhaar pe diye" = sale + stock − 3 + udhaar + ₹30). The LLM plans tool calls over a
-   typed ledger. It never writes free text into the books.
-3. **Deterministic writes, deterministic read-back.** The LLM only chooses tools and arguments. Amounts live in
-   SQLite as integer paise, and confirmations come from fixed templates, so what the owner hears is exactly what
-   was recorded.
-4. **Degrades gracefully.** If the LLM is down or slow, an offline rule parser takes over for common phrasings, and
-   the whole pipeline has a mock mode for demos and development.
-5. **Closes the loop on money.** Closing-time WhatsApp summary plus one-tap, polite reminders per debtor in the
-   owner's chosen language. That is the moment where a ledger turns into recovered cash.
-6. **Provider-swappable.** STT, planner and TTS each sit behind one small interface. Sarvam is the default, and any
-   OpenAI-compatible LLM can drop in with one environment variable.
+- **Primary user:** Owners/operators of small kirana and neighbourhood grocery stores (daily revenue ₹5,000–₹35,000) who speak 1–2 regional languages mixed with English product terms, use WhatsApp daily, and rarely type forms.
+- **Secondary users:** Family members/helpers covering the counter, and neighbourhood regulars who receive clear, polite WhatsApp reminders instead of awkward verbal follow-ups.
 
-## What exists in v0
+### Market Size (India)
+- **TAM (~12–13 million shops):** Independent kirana & neighbourhood general stores account for ~80%+ of India's ~$600B+ grocery retail market; the vast majority still rely on paper credit books.
+- **SAM (~3.5 million shops):** Urban and semi-urban kiranas with daily credit customers, an owner smartphone on WhatsApp, and Wi-Fi or 4G hotspot availability.
+- **SOM (10,000–25,000 shops in 18 months):** Initial beachhead in Bengaluru, Chennai, and Tier-2 Karnataka / Tamil Nadu / Hindi-belt retail clusters.
 
-FastAPI server (device `/voice` WAV in/out, `/text`, ledger/summary/reminder endpoints), web push-to-talk demo,
-ESP32-S3 firmware (not yet flashed), six ledger tools on SQLite, mock mode, 88 passing tests, including a
-24-utterance Hinglish/Hindi/Kannada/Tamil/English set with expected tool calls.
+---
 
-## Adapting to the 27 Nov problem statement
+## 3. Dependencies, Costs & Failure Resilience
 
-The core is a domain-agnostic loop: **speech → transcript → LLM picks typed tools → tools change a store →
-templated spoken confirmation → shareable text output**. Retargeting means swapping the domain layer and keeping
-the voice/hardware/fallback plumbing.
+Every cloud service sits behind a small, swappable Python interface so the shop counter never goes silent if a vendor becomes costly or goes down:
 
-| Layer | File | What to change |
-|---|---|---|
-| Data model + actions | `server/ledger.py` | New tables and methods (e.g. appointments, orders, inventory batches, complaints) |
-| Tool schemas | `server/tools.py` | One JSON schema per method. The dispatcher already maps names to methods and returns errors as data |
-| Planner prompt | `server/llm.py` `SYSTEM_PROMPT` | Domain vocabulary and 5–10 example phrasings → tool calls |
-| Read-back | `server/messages.py` | One template per tool per language |
-| Offline fallback | `server/rule_parser.py` | Keyword sets for the new verbs (optional; the LLM path works without it) |
-| Outputs | `daily_summary` / `reminders` | Swap for whatever the PS wants delivered: WhatsApp text, a PDF, an SMS draft |
-| Eval set | `samples/utterances.json` | 20–30 utterances with expected tool calls; `tests/test_utterances.py` runs them automatically |
+| Layer | Primary Service (v0) | Est. Cost / Shop / Month (~80 short utterances/day) | If It Gets Costly or Stops Working |
+|---|---|---|---|
+| **STT** | Sarvam Saaras v4 (`codemix` + keyterms) | ~₹15–25 | Swappable `STT` class drops in **AI4Bharat IndicConformer / Bhashini API / Whisper large-v3-turbo (Groq or self-hosted)**, or local quantized Whisper/Vosk for offline continuity. |
+| **LLM Planner** | Sarvam 105B (`tool_choice: auto`) | ~₹8–15 | Swappable `ChatToolPlanner` switches to **any OpenAI-compatible model** (Gemini Flash, Llama, Qwen, self-hosted vLLM/Ollama) via 1 env var (`LLM_PROVIDER=openai`), **plus automatic zero-cost fallback to our built-in offline rule parser (`server/rule_parser.py`)** already live today. |
+| **TTS** | Sarvam Bulbul v4-flash (16 kHz WAV) | ~₹8–15 | Swappable `TTS` class falls back to **Bhashini / AI4Bharat Indic-TTS / self-hosted Piper / pre-cached phrase+number audio clips**, plus browser SpeechSynthesis & safe chime fallback on failure. |
+| **WhatsApp** | Free `wa.me` deep links | ₹0 | No WhatsApp Business API dependency or per-message fee; owner taps once to send from their own WhatsApp. |
+| **Hardware** | Commodity ESP32-S3 + INMP441 + MAX98357A | ~₹1,000 one-time | Multi-source off-the-shelf components (no custom ASIC); the web UI also works directly on any spare phone/tablet with zero hardware. |
 
-**48-hour playbook for Round 2 (27–29 Nov):**
-1. Hour 0–2: read the PS and pick the user and the one action they repeat most. Write 25 sample utterances in at
-   least two languages, with expected tool calls, into `samples/`.
-2. Hour 2–10: replace the ledger and tools. Keep `run_tool`'s error-as-data contract, so the voice reply can explain failures.
-3. Hour 10–16: update the prompt and templates, then get the sample set green with the LLM (and rules if time allows).
-4. Hour 16–30: real-voice testing with a key: tune keyterms, speaker voices and `reasoning_effort` for latency.
-5. Hour 30–44: demo polish on the web page, the box, and the 2-minute script.
-6. Leave a buffer for submission. Record a backup demo video in mock mode.
+**Unit economics:** Combined cloud API cost is roughly **₹30–55/shop/month** (and drops further as routine utterances hit the offline rule parser first). At **₹99–149/month** SaaS (with hardware at cost or bundled), recovering a single forgotten ₹200 udhaar pays for the product every month with **>60% gross margin**.
 
-If the PS is not a small-business one (civic, health, education, access), the same box still fits as
-"a one-button, any-language front desk". Examples: a ration-shop queue logger, an ASHA worker's visit log, or a
-classroom attendance and homework tracker. Only the domain layer changes.
+---
 
-## Risks and what we'd do next
+## 4. Launch Plan & Growth
 
-- **Wrong-name writes** → confirm-before-commit for new names, and an *undo last entry* voice command.
-- **Noisy counters** → a directional mic or foam cover, push-to-talk only (no wake word), and a short re-ask on low confidence.
-- **Latency** → `sarvam-105b-conversations` or lower `reasoning_effort`, streaming TTS, and starting playback early.
-- **Trust and privacy** → data stays on the shop's own server or phone. Reminders are drafted, never auto-sent.
+1. **Phase 1 — Hyperlocal Pilot (First 25–50 shops, Months 1–2):**
+   - Door-to-door onboarding around RV University and South Bengaluru residential wards.
+   - Free 30-day pilot with pre-flashed counter boxes (and zero-hardware browser/phone mode for immediate trial).
+   - Track weekly active utterances, udhaar entries captured, cash collected via reminders, and real-world vernacular STT edge cases.
+2. **Phase 2 — Distributor & Association Channel (500 shops, Months 3–6):**
+   - Partner with FMCG sub-distributors, wholesale mandi sales reps (Yeshwanthpur / KR Market), and local Kirana Vyapar Mandals who already visit 50+ shops weekly.
+   - Offer a distributor referral incentive + low-friction ₹999 counter box + ₹99/month subscription.
+3. **Phase 3 — WhatsApp Viral Loop & Pan-India Languages (10,000+ shops, Months 6–18):**
+   - Built-in organic distribution: polite udhaar reminders and closing summaries include a subtle *"Sent via Kirana Voice Ledger"* line seen by customers and neighbouring store owners.
+   - Expand language templates from Hindi, Kannada, Tamil, and English to Telugu, Marathi, Gujarati, and Bengali on the same pipeline.
+
+---
+
+## 5. What Exists in the Working Prototype Today
+
+- **One-command Docker setup:** `docker compose up --build` serves the full app on `http://localhost:8000` with **zero `.env` or API keys required**.
+- **Backend (`server/`):** FastAPI app (`/voice`, `/voice/json`, `/text`, `/ledger`, `/summary`, `/reminders`, `/health`), SQLite ledger in integer paise, 6 typed tools, Sarvam STT/LLM/TTS clients, OpenAI-compatible swap, offline Hinglish/Kannada/Tamil/English rule parser, and graceful LLM/STT/TTS fallbacks.
+- **Web & Live Demo (`web/`, `docs/`):** Push-to-talk counter UI + static GitHub Pages in-browser demo with a verified JS port of the parser and ledger.
+- **Firmware (`firmware/kirana_box/`):** ESP32-S3 Arduino 3.x (`ESP_I2S`) push-to-talk WAV client (ready to flash for the finale).
+- **Automated Verification:** **164 passing pytest tests** (37 sample utterances + provider/API/resilience tests) + **219 JS-vs-Python parity assertions** + static site link checks in GitHub Actions CI.

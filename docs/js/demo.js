@@ -182,6 +182,12 @@
       : `<tr><td colspan="3" class="kv">No entries yet.</td></tr>`;
     $("wa").textContent = summary.whatsapp_text;
     $("washare").href = "https://wa.me/?text=" + encodeURIComponent(summary.whatsapp_text);
+    if ($("ksales")) {
+      $("ksales").textContent = money(summary.sales_total || 0);
+      $("kcred").textContent = money(summary.credit_given || 0);
+      $("kpay").textContent = money(summary.payments_received || 0);
+      $("kout").textContent = money(summary.outstanding_total || 0);
+    }
     $("trem").innerHTML = rem.length ? rem.map((r) =>
       `<tr><td><b>${esc(r.customer)}</b> · ${money(r.balance)}<br><span class="kv">${esc(r.text)}</span></td><td style="text-align:right"><a href="${esc(r.whatsapp_url)}" target="_blank" rel="noopener">Remind ↗</a></td></tr>`).join("")
       : `<tr><td class="kv">Nobody owes anything right now.</td></tr>`;
@@ -238,6 +244,7 @@
       ledger.reset(true, true); agent = new K.Agent(ledger); save();
     }
     $("meta").textContent = "Demo data reset."; $("acts").innerHTML = ""; $("reply").textContent = ""; $("raw").textContent = "—";
+    if ($("replybox")) $("replybox").style.display = "none";
     refresh();
   });
 

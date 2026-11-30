@@ -8,33 +8,43 @@
 **Voice-first udhaar, sales and stock ledger for kirana shops.** Sarvam Saaras + Sarvam 105B + Bulbul on an ESP32-S3.
 Built for **India Runs on Voice 2026** (Scaler × Wispr Flow), Small Business track.
 
-### ▶ Live demo: https://francisreubenr-rvu.github.io/kirana-ledger/
+### ▶ Demo Video (2m 40s)
 
-The [demo page](https://francisreubenr-rvu.github.io/kirana-ledger/demo.html) runs the offline parser, ledger and
-spoken confirmations entirely in your browser (no key, nothing sent anywhere). It can also connect to your own running
-server to use the real Sarvam pipeline.
+[![Watch Munshi — Kirana Voice Ledger Demo Video](docs/assets/munshi_box.jpg)](https://github.com/francisreubenr-rvu/kirana-ledger/blob/main/Kirana_Voice_Ledger_Demo.mp4)
+
+> **Watch the full narrated walkthrough:** [Kirana_Voice_Ledger_Demo.mp4](Kirana_Voice_Ledger_Demo.mp4) ([Direct MP4 download](https://github.com/francisreubenr-rvu/kirana-ledger/raw/main/Kirana_Voice_Ledger_Demo.mp4)) · **Pitch Deck PDF:** [Kirana_Voice_Ledger_Pitch_Deck.pdf](Kirana_Voice_Ledger_Pitch_Deck.pdf)
+
+### ▶ Live Demos
+
+- **Vercel + Sarvam AI Software Demo (`vercel-demo/`):** Nothing-inspired virtual Munshi hardware console with live **Sarvam Saaras v4 STT + Sarvam 105B tool calling + Bulbul v4 TTS** (serverless, zero dependencies — import this repo in Vercel with Root Directory `vercel-demo` and add `SARVAM_API_KEY`; see [vercel-demo/README.md](vercel-demo/README.md)).
+- **GitHub Pages Offline Demo:** https://francisreubenr-rvu.github.io/kirana-ledger/ ([try in browser](https://francisreubenr-rvu.github.io/kirana-ledger/demo.html)) — runs the offline parser, ledger and spoken confirmations entirely in your browser with no API key required.
 
 A push-to-talk box for the kirana counter. The owner holds a button and says
 *"Ramesh ka 240 udhaar, 2 Aashirvaad 5kg bik gaye"*. The box updates the credit book (udhaar), stock and sales,
 says a confirmation back in the owner's language, and at closing time produces a WhatsApp-ready day summary
 plus one-tap credit-reminder messages.
 
-**Quick start (no API key needed):**
+**Quick start with Docker (one command, no API key or `.env` needed):**
 
 ```bash
 git clone https://github.com/francisreubenr-rvu/kirana-ledger.git && cd kirana-ledger
-python3 -m venv .venv && . .venv/bin/activate
-pip install -r requirements.txt
-pytest -q          # 159 tests, all offline
-./run.sh           # open http://localhost:8000
+docker compose up --build     # open http://localhost:8000
 ```
 
-Add `SARVAM_API_KEY` to `.env` for real speech and the Sarvam 105B planner (see [With Sarvam](#with-sarvam-real-voice)).
+**Or run locally with Python:**
 
-**Team:** [Francis Reuben R](https://github.com/francisreubenr-rvu) · [Varun Devaraj](https://github.com/varundevarajrvu)
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements.txt
+pytest -q                     # 164 tests, all offline
+./run.sh                      # open http://localhost:8000
+```
 
-v0 is a reusable voice → tools pipeline that can be pointed at the Round 2 problem statement (released 27 Nov 2026);
-see `PITCH.md` for how.
+Add `SARVAM_API_KEY` to `.env` (or your environment) for real speech and the Sarvam 105B planner (see [With Sarvam](#with-sarvam-real-voice)).
+
+**Team:** [Francis Reuben R](https://github.com/francisreubenr-rvu) · [Varun Devaraj](https://github.com/varundevarajrvu) (RV University, Bengaluru)
+
+See [PITCH.md](PITCH.md) and [Kirana_Voice_Ledger_Pitch_Deck.pdf](Kirana_Voice_Ledger_Pitch_Deck.pdf) for problem, users, model dependencies, and launch plan.
 
 ```
                  ┌──────────────────────── counter box (ESP32-S3, ≈₹1,000) ────────────────────────┐
@@ -176,11 +186,15 @@ Tuning: if the server hears clipping or near-silence, change `MIC_SHIFT` (12 = l
 server/        FastAPI app (main), pipeline (agent), ledger (SQLite), tools (schemas + dispatch),
                llm (swappable planners), speech (Sarvam STT/TTS + mocks), rule_parser, messages, config, audio
 web/           index.html: push-to-talk demo page (records → 16 kHz WAV in-browser → /voice/json)
+vercel-demo/   Vercel-ready Sarvam AI serverless demo (Saaras v4 STT + Sarvam 105B + Bulbul v4 TTS + virtual box UI)
 firmware/      kirana_box/kirana_box.ino + config.h.example
 samples/       utterances.json: Hinglish / Hindi / Kannada / Tamil / English utterances + expected tool calls
 tests/         ledger, utterance set (parser + full agent), API (mock mode), provider request shapes (fake HTTP)
-scripts/       demo.py: the demo sequence over HTTP · make_js_golden.py · check_site.py
-docs/          GitHub Pages site: landing page (index.html) + in-browser demo (demo.html, js/kirana-core.js)
+scripts/       demo.py · make_js_golden.py · check_site.py · build_pitch_deck.py · build_demo_video.py
+docs/          GitHub Pages site: landing page (index.html) + in-browser demo (demo.html, js/kirana-core.js) + renders
+Dockerfile     + docker-compose.yml: one-command zero-key launch on port 8000
+Kirana_Voice_Ledger_Pitch_Deck.pdf   8-slide pitch deck PDF
+Kirana_Voice_Ledger_Demo.mp4         2m 40s narrated product walkthrough video
 .github/       CI: pytest in mock mode, JS-vs-Python parity, server smoke test, site link check
 ```
 

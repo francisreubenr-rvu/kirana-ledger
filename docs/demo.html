@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live demo — Kirana Voice Ledger</title>
 <meta name="description" content="Try the Kirana Voice Ledger in your browser: type or speak a Hinglish, Kannada or Tamil sentence and watch the udhaar book update.">
-<meta name="theme-color" content="#1f3b45">
+<meta name="theme-color" content="#1b3640">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,6 +18,7 @@
   <div class="wrap">
     <a class="brand" href="./">🧾 Kirana Voice Ledger</a>
     <a class="l hide-sm" href="./#how">How it works</a>
+    <a class="l hide-sm" href="./#architecture">Architecture</a>
     <a class="l" href="https://github.com/francisreubenr-rvu/kirana-ledger">GitHub</a>
   </div>
 </nav>
@@ -25,25 +26,25 @@
 <header class="demo-head">
   <div class="wrap">
     <div>
-    <h1>Live demo</h1>
-    <p>Type (or speak) what a shop owner would say at the counter. This page runs the project's offline rule parser,
-      ledger and confirmation templates entirely in your browser, and the ledger is saved in this browser only.
-      To try the real Sarvam pipeline, run the server and connect it below.</p>
+      <span class="kicker">Interactive Prototype · Works Offline</span>
+      <h1>Live demo</h1>
+      <p>Type or speak what a shop owner would say at the counter. Runs the project's offline rule parser,
+        ledger, and confirmation templates entirely in your browser (saved locally). Connect a running FastAPI/Docker server below to use the full Sarvam pipeline.</p>
     </div>
-    <picture class="mascot"><source srcset="assets/device.webp" type="image/webp"><img src="assets/device.png" width="420" height="401" alt=""></picture>
+    <picture class="mascot"><source srcset="assets/device.webp" type="image/webp"><img src="assets/device.png" width="420" height="401" alt="Kirana Voice Ledger counter box"></picture>
   </div>
 </header>
 
 <main class="wrap">
   <div class="demo">
     <div>
-      <div class="panel">
-        <h2>Say something</h2>
-        <label class="lbl" for="utter">Utterance</label>
+      <div class="panel primary-panel">
+        <h2>1. Speak or type a command</h2>
+        <label class="lbl" for="utter">Counter utterance</label>
         <textarea id="utter" placeholder="e.g. Ramesh ka 240 udhaar, 2 Aashirvaad 5kg bik gaye">Ramesh ka 240 udhaar, 2 Aashirvaad 5kg bik gaye</textarea>
         <div class="row">
-          <button class="b accent" id="run" type="button">Run ▶</button>
-          <button class="b ghost" id="mic" type="button" hidden>🎤 Speak</button>
+          <button class="b accent" id="run" type="button">Run command ▶</button>
+          <button class="b peach" id="mic" type="button" hidden>🎤 Speak</button>
         </div>
         <div class="row">
           <div>
@@ -62,25 +63,26 @@
           </div>
         </div>
         <p class="kv" id="micnote" hidden></p>
-        <label class="lbl">Sample sentences (tap to run)</label>
+        <label class="lbl">Tap a sample utterance to run immediately</label>
         <div class="chips" id="chips"><span class="kv">Loading samples…</span></div>
       </div>
 
       <div class="panel" aria-live="polite">
-        <h2>What it understood</h2>
-        <div class="kv" id="meta">Nothing yet. Press Run or tap a sample.</div>
+        <h2>2. Box response &amp; actions</h2>
+        <div class="kv" id="meta">Nothing yet. Press Run or tap any sample above.</div>
         <div class="act" id="acts"></div>
-        <p class="out-reply" id="reply"></p>
+        <div class="reply-box" id="replybox" style="display:none">
+          <p class="out-reply" id="reply"></p>
+        </div>
         <div class="row"><button class="b ghost" id="replay" type="button" disabled>🔊 Play reply again</button></div>
         <p class="kv" id="voicenote"></p>
         <details><summary class="kv">Raw tool calls and results (JSON)</summary><pre class="json" id="raw">—</pre></details>
       </div>
 
-      <div class="panel">
-        <h2>Connect a backend (optional)</h2>
-        <p class="kv">Run the FastAPI server (<code>./run.sh</code>) and paste its URL to send utterances to its <code>/text</code> endpoint instead.
-          With a <code>SARVAM_API_KEY</code> it uses Sarvam 105B for planning and Bulbul for the voice.
-          Browsers allow this page to call <code>http://localhost:8000</code>; for another machine, expose it over HTTPS (for example with a tunnel).</p>
+      <div class="panel secondary-panel">
+        <h2>Connect a server (optional)</h2>
+        <p class="kv">Start the server (<code>docker compose up</code> or <code>./run.sh</code>) and connect to send commands to <code>/text</code>.
+          With a <code>SARVAM_API_KEY</code> it uses Sarvam 105B + Bulbul TTS; without a key it runs the offline rule parser.</p>
         <label class="lbl" for="backend">Backend URL</label>
         <input type="url" id="backend" placeholder="http://localhost:8000" inputmode="url" autocomplete="off">
         <div class="row">
@@ -92,30 +94,39 @@
     </div>
 
     <div>
+      <div class="kpi-strip" aria-label="Today's numbers">
+        <div class="kpi"><span class="k-lbl">Today's Sales</span><span class="k-val" id="ksales">₹0</span></div>
+        <div class="kpi"><span class="k-lbl">Udhaar Given</span><span class="k-val" id="kcred">₹0</span></div>
+        <div class="kpi ok"><span class="k-lbl">Collected</span><span class="k-val" id="kpay">₹0</span></div>
+        <div class="kpi due"><span class="k-lbl">Total Due</span><span class="k-val" id="kout">₹0</span></div>
+      </div>
+
       <div class="panel">
-        <div class="row" style="margin-top:0;align-items:center">
-          <h2 style="margin:0">Ledger</h2>
-          <span class="mode" id="modebadge" style="flex:0 0 auto;margin:0">in-browser</span>
-          <button class="b ghost" id="reset" type="button" style="flex:0 0 auto">Reset demo data</button>
+        <div class="panel-head">
+          <h2>Live Ledger</h2>
+          <span class="mode" id="modebadge">in-browser</span>
+          <button class="b ghost" id="reset" type="button" style="flex:0 0 auto;margin-bottom:0">Reset demo</button>
         </div>
-        <div class="grid2" style="margin-top:12px">
+        <div class="grid2">
           <div>
-            <h2>Udhaar (who owes)</h2>
+            <h3>Udhaar (who owes)</h3>
             <table class="d"><thead><tr><th>Customer</th><th style="text-align:right">Balance</th></tr></thead><tbody id="tcust"></tbody></table>
           </div>
           <div>
-            <h2>Stock</h2>
+            <h3>Stock</h3>
             <table class="d"><thead><tr><th>Item</th><th style="text-align:right">Price</th><th style="text-align:right">Stock</th></tr></thead><tbody id="titems"></tbody></table>
           </div>
         </div>
       </div>
+
       <div class="panel">
         <h2>Recent entries</h2>
         <table class="d"><thead><tr><th>Time (IST)</th><th>Entry</th><th style="text-align:right">₹</th></tr></thead><tbody id="tlog"></tbody></table>
       </div>
+
       <div class="panel">
-        <div class="row" style="margin-top:0;align-items:center">
-          <h2 style="margin:0">Closing time</h2>
+        <div class="panel-head">
+          <h2>Closing time</h2>
           <select id="rlang" style="flex:0 1 210px;min-width:170px" aria-label="Reminder language">
             <option value="hi">Reminders: Hindi</option><option value="kn">Reminders: Kannada</option>
             <option value="ta">Reminders: Tamil</option><option value="en">Reminders: English</option>
@@ -123,7 +134,7 @@
         </div>
         <label class="lbl">Today's WhatsApp summary</label>
         <div class="wa" id="wa">—</div>
-        <div class="row"><a class="b accent" id="washare" href="#" target="_blank" rel="noopener" >Share summary on WhatsApp</a></div>
+        <div class="row"><a class="b accent" id="washare" href="#" target="_blank" rel="noopener">Share summary on WhatsApp ↗</a></div>
         <label class="lbl">Polite udhaar reminders</label>
         <table class="d"><tbody id="trem"></tbody></table>
       </div>

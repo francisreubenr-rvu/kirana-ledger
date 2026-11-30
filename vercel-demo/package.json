@@ -1,0 +1,14 @@
+{
+  "name": "munshi-kirana-vercel-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Munshi (Kirana Voice Ledger) — Vercel software demo powered by Sarvam Saaras v4, Sarvam 105B, and Bulbul v4-flash",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "test": "node --test tests/api.test.mjs"
+  }
+}

@@ -51,10 +51,18 @@ class Agent:
         snap = self.ledger.snapshot(limit=1)
         return [c["name"] for c in snap["customers"]], [i["name"] for i in snap["items"]]
 
+    def _safe_speak(self, reply: str, lang: str, warnings: list[str]) -> bytes:
+        try:
+            return self.tts.speak(reply, lang)
+        except Exception as e:
+            log.exception("TTS failed")
+            warnings.append(f"TTS failed ({type(e).__name__}); used mock chime")
+            return MockTTS(self.s.tts_sample_rate).speak(reply, lang)
+
     def handle_text(self, transcript: str, lang_hint: str = "", speak: bool = True) -> dict:
         t0 = time.perf_counter()
         customers, items = self._names()
-        warnings = []
+        warnings: list[str] = []
         try:
             plan = self.planner.plan(transcript, customers, items)
         except Exception as e:  # network/LLM failure: degrade to offline rules so the shop keeps working
@@ -75,14 +83,7 @@ class Agent:
         else:
             reply = messages.not_understood(lang)
 
-        audio = None
-        if speak:
-            try:
-                audio = self.tts.speak(reply, lang)
-            except Exception as e:
-                log.exception("TTS failed")
-                warnings.append(f"TTS failed ({type(e).__name__}); used mock chime")
-                audio = MockTTS(self.s.tts_sample_rate).speak(reply, lang)
+        audio = self._safe_speak(reply, lang, warnings) if speak else None
         return {
             "transcript": transcript,
             "lang": lang,
@@ -98,16 +99,31 @@ class Agent:
     def handle_audio(self, audio: bytes, mock_transcript: str | None = None) -> dict:
         t0 = time.perf_counter()
         customers, items = self._names()
-        if isinstance(self.stt, MockSTT):
-            stt = self.stt.transcribe(audio, hint=mock_transcript)
-        else:
-            stt = self.stt.transcribe(audio, keyterms=customers + items)
+        warnings: list[str] = []
+        try:
+            if isinstance(self.stt, MockSTT):
+                stt = self.stt.transcribe(audio, hint=mock_transcript)
+            else:
+                stt = self.stt.transcribe(audio, keyterms=customers + items)
+        except Exception as e:
+            log.exception("STT failed")
+            stt_ms = round((time.perf_counter() - t0) * 1000)
+            lang = self.s.owner_lang if self.s.owner_lang in ("hi", "kn", "ta", "en") else "hi"
+            reply = messages.not_understood(lang)
+            warnings.append(f"STT failed ({type(e).__name__}); check SARVAM_API_KEY or network")
+            reply_audio = self._safe_speak(reply, lang, warnings)
+            return {
+                "transcript": "", "lang": lang, "actions": [], "reply": reply, "provider": "", "modes": self.modes,
+                "warnings": warnings, "ms": stt_ms, "stt_ms": stt_ms, "_audio": reply_audio,
+            }
         stt_ms = round((time.perf_counter() - t0) * 1000)
         if not stt.transcript:
             lang = self.s.owner_lang if self.s.owner_lang in ("hi", "kn", "ta", "en") else (stt.lang or "hi")
             reply = messages.not_understood(lang)
+            warnings.append("empty transcript")
+            reply_audio = self._safe_speak(reply, lang, warnings)
             return {"transcript": "", "lang": lang, "actions": [], "reply": reply, "provider": "", "modes": self.modes,
-                    "warnings": ["empty transcript"], "ms": stt_ms, "stt_ms": stt_ms, "_audio": self.tts.speak(reply, lang)}
+                    "warnings": warnings, "ms": stt_ms, "stt_ms": stt_ms, "_audio": reply_audio}
         out = self.handle_text(stt.transcript, lang_hint=stt.lang)
         out["stt_ms"] = stt_ms
         out["ms"] += stt_ms

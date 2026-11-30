@@ -18,6 +18,7 @@ from urllib.parse import quote
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .agent import Agent, load_samples
@@ -25,9 +26,11 @@ from .config import Settings
 from .ledger import Ledger
 
 logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
-WEB = Path(__file__).resolve().parent.parent / "web"
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+ASSETS = ROOT / "docs" / "assets"
 # Browsers that may call this API cross-origin: the GitHub Pages demo ("connect backend") and local dev.
-DEFAULT_CORS = "https://francisreubenr-rvu.github.io,http://localhost:8000,http://127.0.0.1:8000"
+DEFAULT_CORS = "https://francisreubenr-rvu.github.io,http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000,http://127.0.0.1:3000"
 MAX_AUDIO = 2 * 1024 * 1024  # ~60 s of 16 kHz mono 16-bit; Sarvam REST STT takes < 30 s
 
 
@@ -45,8 +48,10 @@ def create_app(settings: Settings | None = None, ledger: Ledger | None = None, a
     ag = agent or Agent(s, led)
     app = FastAPI(title="Kirana Voice Ledger", version="0.1.0")
     app.state.agent, app.state.ledger, app.state.settings = ag, led, s
+    if ASSETS.is_dir():
+        app.mount("/assets", StaticFiles(directory=str(ASSETS)), name="assets")
     origins = [o.strip() for o in os.environ.get("CORS_ORIGINS", DEFAULT_CORS).split(",") if o.strip()]
-    cors = dict(allow_origins=origins, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["*"],
+    cors = dict(allow_origins=origins, allow_methods=["GET", "POST", "OPTIONS", "HEAD"], allow_headers=["*"],
                 expose_headers=["X-Transcript", "X-Reply", "X-Lang", "X-Actions"])
     # Chrome's Private Network Access: an https page calling http://localhost needs this on the preflight.
     if "allow_private_network" in inspect.signature(CORSMiddleware.__init__).parameters:  # Starlette >= 0.38
@@ -80,11 +85,11 @@ def create_app(settings: Settings | None = None, ledger: Ledger | None = None, a
             raise HTTPException(413, "audio too long; keep utterances under ~30 s")
         return data, hint
 
-    @app.get("/")
+    @app.api_route("/", methods=["GET", "HEAD"])
     def index():
         return FileResponse(WEB / "index.html")
 
-    @app.get("/health")
+    @app.api_route("/health", methods=["GET", "HEAD"])
     def health():
         return {"ok": True, "modes": ag.modes, "shop": s.shop_name, "owner_lang": s.owner_lang}
 
@@ -117,7 +122,10 @@ def create_app(settings: Settings | None = None, ledger: Ledger | None = None, a
 
     @app.get("/summary")
     def summary(day: str | None = None):
-        return led.daily_summary(day)
+        try:
+            return led.daily_summary(day)
+        except ValueError as e:
+            raise HTTPException(400, f"invalid date (expected YYYY-MM-DD): {e}")
 
     @app.get("/reminders")
     def reminders(lang: str = "hi"):

@@ -7,6 +7,7 @@ tool (see tools.py), so each returns a small JSON-serialisable dict.
 from __future__ import annotations
 
 import difflib
+from pathlib import Path
 import re
 import sqlite3
 import threading
@@ -189,6 +190,8 @@ class Ledger:
         self.path = path
         self.shop_name = shop_name
         self._lock = threading.RLock()
+        if path != ":memory:" and not path.startswith("file:"):
+            Path(path).expanduser().parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.execute("PRAGMA foreign_keys = ON")

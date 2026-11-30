@@ -76,3 +76,21 @@ def test_reset_and_index(client):
 
 def test_empty_audio_rejected(client):
     assert client.post("/voice", content=b"", headers={"Content-Type": "audio/wav"}).status_code == 400
+
+
+def test_head_root_and_health(client):
+    assert client.head("/").status_code == 200
+    assert client.head("/health").status_code == 200
+
+
+def test_invalid_summary_date_returns_400(client):
+    assert client.get("/summary?day=not-a-date").status_code == 400
+
+
+def test_ledger_creates_nested_parent_dir(tmp_path):
+    db_file = tmp_path / "nested" / "data" / "kirana.db"
+    L = Ledger(str(db_file), shop_name="Nested Shop")
+    L.seed_demo()
+    assert db_file.exists()
+    assert L.snapshot()["items"]
+

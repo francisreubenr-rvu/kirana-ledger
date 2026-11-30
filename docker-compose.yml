@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      # Starts cleanly with zero secret keys and no .env file (offline mock/rules mode).
+      # Set SARVAM_API_KEY in your shell or optional .env to enable live Sarvam STT, LLM and TTS.
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      KIRANA_MOCK: ${KIRANA_MOCK:-}
+      LLM_PROVIDER: ${LLM_PROVIDER:-}
+      LLM_MODEL: ${LLM_MODEL:-sarvam-105b}
+      LLM_URL: ${LLM_URL:-}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-low}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      SHOP_NAME: ${SHOP_NAME:-Sri Lakshmi Kirana}
+      OWNER_LANG: ${OWNER_LANG:-auto}
+      KIRANA_DB: /app/data/kirana.db
+      SEED_DEMO: ${SEED_DEMO:-1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://francisreubenr-rvu.github.io,http://localhost:8000,http://127.0.0.1:8000,http://localhost:3000,http://127.0.0.1:3000}
+    volumes:
+      - kirana_data:/app/data
+    restart: unless-stopped
+
+volumes:
+  kirana_data:

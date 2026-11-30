@@ -133,3 +133,30 @@ def test_openai_compatible_provider_swap():
 def test_no_key_means_mock_everything():
     s = Settings(sarvam_api_key=None, force_mock=False)
     assert s.mock_audio and s.resolved_llm == "rules"
+
+
+def test_tts_failure_falls_back_to_mock_chime_on_text_and_empty_audio(ledger):
+    fail_tts = SarvamTTS(S, _client(lambda r: httpx.Response(503, json={"error": "down"})))
+    empty_stt = SarvamSTT(S, _client(lambda r: httpx.Response(200, json={"transcript": "", "language_code": "hi-IN"})))
+    ag = Agent(Settings(force_mock=True), ledger, stt=empty_stt, tts=fail_tts)
+
+    out_text = ag.handle_text("Ramesh ka 240 udhaar", speak=True)
+    assert out_text["_audio"][:4] == b"RIFF"
+    assert any("TTS failed" in w for w in out_text["warnings"])
+
+    out_empty = ag.handle_audio(silence_wav(0.1))
+    assert out_empty["actions"] == []
+    assert out_empty["_audio"][:4] == b"RIFF"
+    assert "empty transcript" in out_empty["warnings"]
+    assert any("TTS failed" in w for w in out_empty["warnings"])
+
+
+def test_stt_failure_degrades_gracefully_with_warning(ledger):
+    fail_stt = SarvamSTT(S, _client(lambda r: httpx.Response(401, json={"error": "bad key"})))
+    ag = Agent(Settings(force_mock=True), ledger, stt=fail_stt)
+    out = ag.handle_audio(silence_wav(0.1))
+    assert out["actions"] == []
+    assert out["transcript"] == ""
+    assert out["_audio"][:4] == b"RIFF"
+    assert any("STT failed" in w for w in out["warnings"])
+
